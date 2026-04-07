@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hotel Paradox Lab | 服務特性除魔實驗室</title>
+    <style>
+        /* 樣式設定：都會精品旅館風格 */
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --primary: #1e293b; /* 深藍灰色 */
+            --accent: #b59410;  /* 典雅金 */
+            --success: #16a34a;
+            --danger: #dc2626;
+            --text: #334155;
+            --gray: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: "PingFang TC", "Heiti TC", "Microsoft JhengHei", serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 頂部營運儀表板 */
+        .dashboard {
+            padding: 20px;
+            background: var(--primary);
+            color: white;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 10;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .stat-val {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .bar-bg {
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 50%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 遊戲主舞台 */
+        #main-stage {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .card {
+            background: var(--card);
+            width: 100%;
+            max-width: 400px;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tag {
+            font-size: 0.7rem;
+            background: #f1f5f9;
+            color: var(--accent);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+
+        .title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        .desc {
+            font-size: 0.9rem;
+            color: var(--gray);
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        /* 選項按鈕 */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .opt-btn {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 0.9rem;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .opt-btn:active {
+            background: #f8fafc;
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: scale(0.98);
+        }
+
+        /* 結算遮罩 */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            z-index: 1000;
+            color: white;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .report-box {
+            background: rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .restart-btn {
+            margin-top: 25px;
+            padding: 15px 40px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .metric-item {
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="stat-item">
+        <span class="stat-label">具體信賴 (Tangibility)</span>
+        <div class="bar-bg"><div id="trust-bar" class="bar-fill" style="background: var(--accent);"></div></div>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">服務穩定 (Stability)</span>
+        <div class="bar-bg"><div id="stable-bar" class="bar-fill" style="background: var(--success);"></div></div>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">產能利用 (Efficiency)</span>
+        <div class="bar-bg"><div id="eff-bar" class="bar-fill" style="background: #38bdf8;"></div></div>
+    </div>
+    <div class="stat-item" style="text-align: right;">
+        <span class="stat-label">挑戰進度</span>
+        <div id="step-text" style="font-weight: bold; margin-top: 5px;">1 / 4</div>
+    </div>
+</div>
+
+<div id="main-stage">
+    <div class="card" id="task-card">
+        </div>
+</div>
+
+<div id="overlay" class="overlay">
+    <div class="report-box">
+        <h2 id="res-title" style="color: var(--accent); margin-top: 0;">營運結算報告</h2>
+        
+        <div class="metric-grid">
+            <div class="metric-item"><small>信賴感</small><br><b id="final-trust">0</b></div>
+            <div class="metric-item"><small>穩定度</small><br><b id="final-stable">0</b></div>
+            <div class="metric-item"><small>效率</small><br><b id="final-eff">0</b></div>
+        </div>
+
+        <div id="rank-badge" style="font-size: 1.5rem; font-weight: bold; margin-bottom: 15px;">RANK S</div>
+        
+        <div id="res-advice" style="text-align: left; font-size: 0.9rem; line-height: 1.6; color: #cbd5e1;">
+            </div>
+
+        <button class="restart-btn" onclick="location.reload()">重新啟動實驗</button>
+    </div>
+</div>
+
+<script>
+    // 遊戲數據與狀態
+    let currentTask = 0;
+    let trust = 50;  // 具體信賴 (無形性)
+    let stable = 50; // 服務穩定 (變異性)
+    let eff = 50;    // 產能利用 (易逝性)
+
+    const tasks = [
+        {
+            type: "無形性 (Intangibility)",
+            title: "看不見的尊榮感",
+            desc: "新客戶反映對旅館的頂級 SPA 服務缺乏信任，因為他們無法在付費前『觸摸』到品質。你的對策是？",
+            options: [
+                { t: "在櫃檯擺放 SPA 專用高品質精油試聞罐，並提供精緻實體手冊", tr: 35, st: 0, ef: -5 },
+                { t: "在旅館官網上傳長達 10 頁的詳細服務標準作業流程文件", tr: -10, st: 10, ef: 0 },
+                { t: "邀請知名旅遊部落客進行開箱，並展示過往客戶的具體評價標章", tr: 25, st: 5, ef: 0 }
+            ]
+        },
+        {
+            type: "變異性 (Variability)",
+            title: "早晚班的禮儀差異",
+            desc: "客戶投訴早晚班櫃檯的接待禮儀不一致，品牌形象受損。如何維持服務一致性？",
+            options: [
+                { t: "制定『15 分鐘接待標準 SOP』，並導入每週角色扮演培訓計畫", tr: 5, st: 35, ef: -10 },
+                { t: "提高表現優異員工的獎金，讓他們帶動團隊自發性的服務熱情", tr: 10, st: -10, ef: 15 },
+                { t: "全面翻新大廳硬體設備，確保裝潢的高級感能掩蓋人為服務的不穩定", tr: 5, st: -15, ef: -10 }
+            ]
+        },
+        {
+            type: "不可分割性 (Inseparability)",
+            title: "大廳的衝突現場",
+            desc: "一名憤怒的客戶在櫃檯與人員爭執，正影響其他正在辦理入住的商務客。該如何處理？",
+            options: [
+                { t: "立刻引導該客戶至私人貴賓室，由資深經理單獨進行衝突管理", tr: 15, st: 15, ef: -10 },
+                { t: "要求櫃檯人員安裝透明防護隔板，並請客戶改用線上系統反應", tr: -25, st: 10, ef: 20 },
+                { t: "直接在現場安撫顧客，並同時向周遭其他顧客發放小禮物表示歉意", tr: 5, st: 20, ef: 5 }
+            ]
+        },
+        {
+            type: "易逝性 (Perishability)",
+            title: "週二空蕩蕩的客房",
+            desc: "週二的客房空置率偏高，而未售出的產能會永遠消失。你如何管理這些不可儲存的資源？",
+            options: [
+                { t: "推出『商務早鳥/不可退款』專案，提前鎖定離峰時段的產能", tr: 5, st: 0, ef: 30 },
+                { t: "針對當地社區推出『平日晚餐送住宿』的異業組合促銷包", tr: 10, st: -5, ef: 35 },
+                { t: "維持房價堅挺，寧可空置也不降價，以維護品牌的頂級定位", tr: 0, st: 0, ef: -30 }
+            ]
+        }
+    ];
+
+    function renderTask() {
+        if (currentTask >= tasks.length) {
+            showFinalReport();
+            return;
+        }
+
+        const task = tasks[currentTask];
+        const card = document.getElementById('task-card');
+        
+        // 更新進度與儀表板
+        document.getElementById('step-text').innerText = `${currentTask + 1} / ${tasks.length}`;
+        updateBars();
+
+        // 注入內容
+        card.innerHTML = `
+            <span class="tag">${task.type}</span>
+            <div class="title">${task.title}</div>
+            <div class="desc">${task.desc}</div>
+            <div class="options">
+                ${task.options.map((opt, i) => `
+                    <button class="opt-btn" onclick="handleChoice(${i})">${opt.t}</button>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    function handleChoice(idx) {
+        const choice = tasks[currentTask].options[idx];
+        
+        // 更新數值
+        trust = Math.min(100, Math.max(0, trust + (choice.tr || 0)));
+        stable = Math.min(100, Math.max(0, stable + (choice.st || 0)));
+        eff = Math.min(100, Math.max(0, eff + (choice.ef || 0)));
+
+        // 失敗判定：若任一指標低於 15，則失敗
+        if (trust < 15 || stable < 15 || eff < 15) {
+            gameOver();
+        } else {
+            currentTask++;
+            renderTask();
+        }
+    }
+
+    function updateBars() {
+        document.getElementById('trust-bar').style.width = trust + '%';
+        document.getElementById('stable-bar').style.width = stable + '%';
+        document.getElementById('eff-bar').style.width = eff + '%';
+    }
+
+    function gameOver() {
+        const overlay = document.getElementById('overlay');
+        document.getElementById('res-title').innerText = "❌ 經營危機";
+        document.getElementById('res-advice').innerHTML = `
+            <b>【評語】營運系統發生斷裂。</b><br><br>
+            由於你過度忽視了某項服務特性，導致旅館聲譽或產能發生災難性崩潰。
+            記住：服務的四大特性是環環相扣的，任何一環失衡都會導致整體的服務獲利鏈斷裂。
+        `;
+        overlay.style.display = 'flex';
+    }
+
+    function showFinalReport() {
+        const overlay = document.getElementById('overlay');
+        const total = trust + stable + eff;
+        
+        document.getElementById('final-trust').innerText = trust;
+        document.getElementById('final-stable').innerText = stable;
+        document.getElementById('final-eff').innerText = eff;
+
+        let rank = "";
+        let advice = "";
+
+        // 成就等級判定與建議
+        if (total >= 240) {
+            rank = "RANK S：卓越經理人";
+            advice = `
+                <b>【評語】表現完美！你精確地平衡了服務的「四大矛盾」。</b><br><br>
+                <b>【專業建議】</b>你深刻理解如何透過「具體證據」化解無形性，並能精準利用「需求管理」對抗易逝性。
+                建議未來可進一步挑戰『服務獲利鏈 (Service-Profit Chain)』，探索員工滿意度如何轉化為卓越的顧客價值。
+            `;
+        } else if (total >= 180) {
+            rank = "RANK A：專業經理人";
+            advice = `
+                <b>【評語】表現優異！但在細節權衡上仍有改善空間。</b><br><br>
+                <b>【專業建議】</b>留意「變異性」的長期控制。雖然某些靈活決策能帶來短期效益，但若缺乏持續的「標準化培訓」，服務品質的不穩定終將侵蝕品牌資產。
+                建議加強「內部行銷」，確保前線員工與公司的品質承諾達成高度一致。
+            `;
+        } else {
+            rank = "RANK B：入門經營者";
+            advice = `
+                <b>【評語】通過考驗，但經營思維仍偏向實體產品邏輯。</b><br><br>
+                <b>【專業建議】</b>服務與產品不同，它無法被儲存也無法預先測試。
+                請更多嘗試運用「環境布置」與「人員專業形象」來輔助說明服務品質，並採取更積極的定價策略來填補「易逝性」帶來的產能空缺。
+            `;
+        }
+
+        document.getElementById('rank-badge').innerText = rank;
+        document.getElementById('res-advice').innerHTML = advice;
+        overlay.style.display = 'flex';
+    }
+
+    // 啟動遊戲
+    renderTask();
+</script>
+
+</body>
+</html>
